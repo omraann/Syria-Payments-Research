@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { @apply bg-paper text-ink font-sans antialiased; overflow-x: hidden; }
+  :focus-visible { outline: 2px solid #0F7552; outline-offset: 2px; }
+  button { -webkit-tap-highlight-color: transparent; }
+}
+
+@layer components {
+  .btn-primary { @apply inline-flex items-center justify-center gap-2 rounded bg-emerald-600 px-5 py-3 font-semibold text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded px-4 py-3 font-medium text-ink-soft transition-colors hover:bg-black/[.04] disabled:opacity-40; }
+  .btn-outline { @apply inline-flex items-center justify-center gap-2 rounded border border-line-strong bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-ink-mute disabled:opacity-50; }
+  .input { @apply w-full rounded border border-line-strong bg-surface px-3 py-3 text-base text-ink placeholder:text-ink-mute/70 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/15; }
+  .card { @apply rounded-lg border border-line bg-surface; }
+  .label { @apply text-xs font-semibold uppercase tracking-wide text-ink-mute; }
+}
+
+.step-enter { animation: stepIn .22s ease-out both; }
+@keyframes stepIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .step-enter { animation: none; } * { transition: none !important; } }
+
+@media print {
+  @page { size: A4; margin: 16mm 14mm; }
+  body { background: #fff; }
+  .no-print { display: none !important; }
+  .print-break { break-before: page; page-break-before: always; }
+  .avoid-break { break-inside: avoid; page-break-inside: avoid; }
+}
