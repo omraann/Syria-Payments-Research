@@ -87,7 +87,9 @@ function DataProvider({ role, email }: { role: Role; email: string }) {
       if (s.data) setSettings(s.data as Settings);
       if (role !== 'viewer') setWaitlist(await fetchAll<WL>('waitlist_registrations'));
     } catch (err: unknown) {
-      setError((err as { message?: string })?.message ?? 'Failed to load data');
+      // Never surface backend error text: it discloses tables, columns and policy structure.
+      console.debug('[admin]', err);
+      setError('Could not load the research data. Check your connection and reload.');
     } finally {
       setLoading(false);
     }
@@ -159,12 +161,18 @@ function Login() {
         const { data, error } = await supabase.auth.signUp({ email: email.trim(), password });
         if (error) throw error;
         if (!data.session) {
-          setMsg({ type: 'info', text: tr('Account created. Confirm your email if asked, then sign in.', 'تم إنشاء الحساب. أكّد بريدك إن طُلب منك ذلك، ثم سجّل الدخول.') });
+          setMsg({ type: 'info', text: tr('If that address can be registered, check your inbox to confirm it, then sign in.', 'إذا كان بالإمكان تسجيل هذا البريد، فتحقق من بريدك لتأكيده ثم سجّل الدخول.') });
           setMode('signin');
         }
       }
     } catch (err: unknown) {
-      setMsg({ type: 'error', text: (err as { message?: string })?.message ?? 'Error' });
+      console.debug('[auth]', err);
+      setMsg({
+        type: 'error',
+        text: mode === 'signin'
+          ? tr('Incorrect email or password.', 'البريد الإلكتروني أو كلمة المرور غير صحيحة.')
+          : tr('Could not create the account. Check the email address and use a longer password.', 'تعذّر إنشاء الحساب. تحقق من البريد واستخدم كلمة مرور أطول.'),
+      });
     } finally {
       setBusy(false);
     }
@@ -203,7 +211,7 @@ function NoAccess({ email, onGranted }: { email: string; onGranted: () => void }
     setBusy(true); setErr(null);
     const { error } = await supabase.rpc('claim_first_owner');
     setBusy(false);
-    if (error) setErr(error.message); else onGranted();
+    if (error) { console.debug('[admin]', error); setErr(tr('First-time setup is not available for this account. Only the first account registered for this project can become the owner.', 'الإعداد الأول غير متاح لهذا الحساب. يمكن لأول حساب مسجّل في هذا المشروع فقط أن يصبح المالك.')); } else onGranted();
   };
   const claimInvite = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -8,6 +8,9 @@ import { Resp, WL, suspectedDuplicates } from './data';
 import { exportInterviews, exportResponses, exportWaitlist } from './exports';
 import { Empty, Section, Select, useLang } from './ui';
 
+/** Never render backend error text: it discloses tables, columns and policy structure. */
+const logDetail = (e: unknown) => { if (e) console.debug('[admin]', e); };
+
 const PAGE = 50;
 const fmtDate = (s: string) => s.replace('T', ' ').slice(0, 16);
 
@@ -106,7 +109,7 @@ function ResponseDrawer({ r, canManage, onClose, onChange }: { r: Resp; canManag
     setBusy(true); setErr(null);
     const { data, error } = await supabase.from('survey_responses').update(p).eq('id', r.id).select().single();
     setBusy(false);
-    if (error) return setErr(error.message);
+    if (error) { logDetail(error); return setErr(tr('Could not save that change.', 'تعذّر حفظ التغيير.')); }
     const updated = data as Resp;
     setResponses((list) => list.map((x) => (x.id === r.id ? updated : x)));
     onChange(updated);
@@ -117,7 +120,7 @@ function ResponseDrawer({ r, canManage, onClose, onChange }: { r: Resp; canManag
     setBusy(true);
     const { error } = await supabase.from('survey_responses').delete().eq('id', r.id);
     setBusy(false);
-    if (error) return setErr(error.message);
+    if (error) { logDetail(error); return setErr(tr('Could not delete this response.', 'تعذّر حذف هذا الرد.')); }
     setResponses((list) => list.filter((x) => x.id !== r.id));
     onChange(null);
   };
@@ -195,14 +198,14 @@ export function Waitlist() {
   const update = async (w: WL, registration_status: string) => {
     setErr(null);
     const { error } = await supabase.from('waitlist_registrations').update({ registration_status }).eq('id', w.id);
-    if (error) return setErr(error.message);
+    if (error) { logDetail(error); return setErr(tr('Could not update the status.', 'تعذّر تحديث الحالة.')); }
     setWaitlist((l) => l.map((x) => (x.id === w.id ? { ...x, registration_status } : x)));
   };
   const remove = async (w: WL) => {
     if (!window.confirm(tr(`Permanently remove ${w.normalized_email ?? w.normalized_phone}? Use this for removal requests. This cannot be undone.`, `حذف ${w.normalized_email ?? w.normalized_phone} نهائياً؟ استخدم هذا لطلبات الحذف. لا يمكن التراجع.`))) return;
     setErr(null);
     const { error } = await supabase.from('waitlist_registrations').delete().eq('id', w.id);
-    if (error) return setErr(error.message);
+    if (error) { logDetail(error); return setErr(tr('Could not remove this registration.', 'تعذّر حذف هذا التسجيل.')); }
     setWaitlist((l) => l.filter((x) => x.id !== w.id));
   };
 
@@ -287,7 +290,7 @@ export function SettingsPanel() {
     if (contact.trim() && !isValidEmail(contact)) return setMsg(tr('Invalid email.', 'بريد غير صالح.'));
     const next = { research_contact_email: contact.trim() || null, organizer_name: org.trim().slice(0, 80) || null };
     const { error } = await supabase.from('app_settings').update({ ...next, updated_at: new Date().toISOString() }).eq('id', 1);
-    if (error) return setMsg(error.message);
+    if (error) { logDetail(error); return setMsg(tr('Could not save the settings.', 'تعذّر حفظ الإعدادات.')); }
     setSettings(next);
     setMsg(tr('Saved. The public privacy notice and footer now show this.', 'تم الحفظ. يظهر الآن في إشعار الخصوصية وأسفل الموقع.'));
   };
@@ -295,7 +298,7 @@ export function SettingsPanel() {
     e.preventDefault();
     setInvCode(null);
     const { data, error } = await supabase.rpc('create_admin_invite', { p_email: invEmail, p_role: invRole });
-    if (error) return setInvCode('ERROR: ' + error.message);
+    if (error) { logDetail(error); return setInvCode('ERROR: ' + tr('Could not create the invite. Check the email address and try again.', 'تعذّر إنشاء الدعوة. تحقق من البريد وأعد المحاولة.')); }
     setInvCode((data as { code: string }).code);
   };
   const removeAdmin = async (a: AdminRow) => {
@@ -307,7 +310,8 @@ export function SettingsPanel() {
     e.preventDefault();
     if (pw.length < 10) return setPwMsg(tr('Use at least 10 characters.', 'استخدم 10 أحرف على الأقل.'));
     const { error } = await supabase.auth.updateUser({ password: pw });
-    setPwMsg(error ? error.message : tr('Password updated.', 'تم تحديث كلمة المرور.'));
+    if (error) logDetail(error);
+    setPwMsg(error ? tr('Could not update the password. Try a longer, different password.', 'تعذّر تحديث كلمة المرور. جرّب كلمة مرور أطول ومختلفة.') : tr('Password updated.', 'تم تحديث كلمة المرور.'));
     if (!error) setPw('');
   };
 
